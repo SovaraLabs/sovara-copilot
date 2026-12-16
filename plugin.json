@@ -1,0 +1,13 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "sovara",
+  "version": "0.1.0",
+  "description": "Bring your team's domain knowledge into GitHub Copilot and review agent sessions together with Sovara.",
+  "author": {
+    "name": "Sovara Labs Inc.",
+    "url": "https://sovara-labs.com"
+  },
+  "homepage": "https://github.com/SovaraLabs/sovara-copilot",
+  "license": "MIT",
+  "keywords": ["observability", "knowledge", "lessons", "tracing"]
+}

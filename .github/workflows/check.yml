@@ -1,0 +1,24 @@
+name: Check
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  typescript:
+    name: TypeScript
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24.22.1
+      - name: Typecheck, unit tests and build
+        working-directory: typescript
+        run: npm ci && npm run check
+      - name: Plugin manifests parse
+        run: |
+          for f in plugin.json mcp.json com.github.copilot/hooks/hooks.json .github/plugin/marketplace.json; do
+            node -e "JSON.parse(require('fs').readFileSync('$f', 'utf8'))" || exit 1
+          done
