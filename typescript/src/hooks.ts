@@ -405,6 +405,43 @@ async function record(agent: AgentState, call: Call, outcome: Outcome, options: 
   }, { fetch: options.fetch }));
 }
 
+/** How much of a turn's conversation each model step carries in full, newest messages first. */
+const CONVERSATION_CHARS = 64_000;
+/** How much of each part of an older message the conversation keeps. */
+const OLDER_PART_CHARS = 200;
+
+const shorten = (text: string) => (text.length > OLDER_PART_CHARS ? `${text.slice(0, OLDER_PART_CHARS)}…` : text);
+
+/**
+ * The conversation with messages before the newest CONVERSATION_CHARS shortened, so a long turn
+ * costs each model step, and the state file, a bounded size; the model steps of those earlier
+ * calls and the tool steps keep them in full.
+ */
+function bounded(messages: Message[]): Message[] {
+  let budget = CONVERSATION_CHARS;
+  const kept = [...messages];
+  for (let index = kept.length - 1; index >= 0; index--) {
+    const size = JSON.stringify(kept[index]).length;
+    if (size <= budget) {
+      budget -= size;
+      continue;
+    }
+    budget = 0;
+    kept[index] = {
+      ...kept[index]!,
+      content: kept[index]!.content.map((part) => {
+        if (part.type === "text") return { ...part, text: shorten(part.text) };
+        if (part.type === "tool_result") {
+          return { ...part, output: shorten(typeof part.output === "string" ? part.output : JSON.stringify(part.output ?? null)) };
+        }
+        if (part.type === "tool_call") return { ...part, arguments: shorten(JSON.stringify(part.arguments ?? null)) };
+        return part;
+      }),
+    } as Message;
+  }
+  return kept;
+}
+
 /** The model step of one model call; the turn's first carries the lessons added to its prompt. */
 function modelStep(agent: AgentState, model: string | null, messages: Message[]): { call: Call; execution?: Execution } {
   const call: Call = {
@@ -438,11 +475,11 @@ async function recordCalls(
     transcript, agent.offset, agentId, agent.no_wait ? undefined : until,
   );
   let state: AgentState = {
-    ...agent, conversation: [...(agent.conversation ?? [])], ...(missed ? { no_wait: true } : {}),
+    ...agent, conversation: bounded(agent.conversation ?? []), ...(missed ? { no_wait: true } : {}),
   };
   for (const entry of entries) {
     if (entry.kind === "result") {
-      state.conversation!.push({ role: "tool", content: [{ type: "tool_result", call_id: entry.call_id, output: entry.output, is_error: entry.is_error }] });
+      state.conversation = bounded([...state.conversation!, { role: "tool", content: [{ type: "tool_result", call_id: entry.call_id, output: entry.output, is_error: entry.is_error }] }]);
       continue;
     }
     const { call, execution } = modelStep(state, entry.model, state.conversation!);
@@ -455,7 +492,7 @@ async function recordCalls(
       latencySeconds: entry.latency_seconds ?? undefined,
       stepUuid: entry.id ? stepUuid(id, entry.id) : undefined,
     });
-    state = { ...state, calls: (state.calls ?? 0) + 1, lessons: null, conversation: [...state.conversation!, reply(entry)] };
+    state = { ...state, calls: (state.calls ?? 0) + 1, lessons: null, conversation: bounded([...state.conversation!, reply(entry)]) };
   }
   state.offset = end;
   save(id, state);
@@ -496,16 +533,20 @@ function toolCall(event: HookEvent): Call {
   };
 }
 
-/** Record the model calls that led to a tool call, then the tool call. */
+/**
+ * Record the model calls that led to a tool call, then the tool call. Only reading the model
+ * calls needs the agent's lock; the tool step's ID is Copilot's, so parallel tool hooks record
+ * their tool steps at once.
+ */
 async function toolDone(hook: string, event: SessionEvent, outcome: Outcome, options: Options) {
   const { id, agentId } = agentOf(event);
-  await withLock(id, async () => {
+  const state = await withLock(id, async () => {
     const agent = agentOf(event).state;
-    if (!agent) return;
-    const state = await recordCalls(id, agent, options, agentId, { ...event, hook });
-    const callId = String(event.toolCallId ?? "");
-    await record(state, toolCall(event), outcome, options, { stepUuid: callId ? stepUuid(id, "tool", callId) : undefined });
+    return agent ? recordCalls(id, agent, options, agentId, { ...event, hook }) : null;
   });
+  if (!state) return null;
+  const callId = String(event.toolCallId ?? "");
+  await record(state, toolCall(event), outcome, options, { stepUuid: callId ? stepUuid(id, "tool", callId) : undefined });
   return null;
 }
 

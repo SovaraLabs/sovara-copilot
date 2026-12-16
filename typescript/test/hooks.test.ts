@@ -124,6 +124,31 @@ describe("Copilot hooks", () => {
     expect(added.filter(([kind]) => kind === "tool")).toHaveLength(2);
   });
 
+  it("keeps each model step of a long turn to a bounded size", { timeout: 20_000 }, async () => {
+    const server = fakeServer(null);
+    const { sessionId, transcript } = await replay("tool", dir, server.fetch);
+    const before = server.steps().length;
+    // A turn that already ran 100 tools, each with a long result.
+    const earlier = Array.from({ length: 100 }, (_, index) => ({
+      role: "tool", content: [{ type: "tool_result", call_id: `old_${index}`, output: "x".repeat(4_000), is_error: false }],
+    }));
+    const state = load(sessionId)!;
+    const conversation = [{ role: "user", content: [{ type: "text", text: "USE_TOOL run echo" }] }, ...earlier];
+    writeFileSync(join(stateDir(), `${sessionId}.json`), JSON.stringify({ ...state, closed: false, offset: 0, transcript, conversation }));
+    await handle("postToolUse", { sessionId, cwd: "/work/my-repo", toolCallId: "call_1", toolName: "bash", toolArgs: {}, toolResult: { resultType: "success", textResultForLlm: "ok" } }, { fetch: server.fetch });
+
+    const [first, ...later] = server.steps().slice(before).filter((step) => step.call.kind === "llm");
+    expect(later).toHaveLength(1);
+    const messages = later[0]!.call.input.messages;
+    // Every message is still there; older ones are shortened, the newest are whole.
+    expect(messages).toHaveLength(conversation.length + 2);
+    expect(JSON.stringify(messages).length).toBeLessThan(100_000);
+    expect(messages[0].content[0].text).toBe("USE_TOOL run echo");
+    expect(messages.at(-1).content[0]).toMatchObject({ type: "tool_result", call_id: "call_1" });
+    expect(messages.at(-3).content[0].output).toHaveLength(4_000);
+    expect(JSON.stringify(first!.call.input.messages).length).toBeLessThan(100_000);
+  });
+
   it("keeps Copilot running, logs no content and keeps state private when Sovara is down", { timeout: 20_000 }, async () => {
     const server = fakeServer();
     server.state.down = true;
