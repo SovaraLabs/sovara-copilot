@@ -409,37 +409,52 @@ async function record(agent: AgentState, call: Call, outcome: Outcome, options: 
 const CONVERSATION_CHARS = 64_000;
 /** How much of each part of an older message the conversation keeps. */
 const OLDER_PART_CHARS = 200;
+/** How many shortened older messages the conversation keeps after the prompt. */
+const OLDER_MESSAGES = 100;
+const OMITTED = "Earlier messages of this turn are omitted.";
 
 const shorten = (text: string) => (text.length > OLDER_PART_CHARS ? `${text.slice(0, OLDER_PART_CHARS)}…` : text);
+/** A value as shortened text; text, such as an already shortened value, is not encoded again. */
+const shortText = (value: unknown) => shorten(typeof value === "string" ? value : JSON.stringify(value ?? null));
+
+function shortened(message: Message): Message {
+  return {
+    ...message,
+    content: message.content.map((part) => {
+      if (part.type === "text") return { ...part, text: shorten(part.text) };
+      if (part.type === "tool_result") return { ...part, output: shortText(part.output) };
+      if (part.type === "tool_call") return { ...part, arguments: shortText(part.arguments) };
+      return part;
+    }),
+  } as Message;
+}
 
 /**
- * The conversation with messages before the newest CONVERSATION_CHARS shortened, so a long turn
- * costs each model step, and the state file, a bounded size; the model steps of those earlier
- * calls and the tool steps keep them in full.
+ * The conversation bounded in size, so a long turn costs each model step, and the state file, at
+ * most about CONVERSATION_CHARS plus OLDER_MESSAGES short messages: the newest messages within
+ * CONVERSATION_CHARS stay whole, the OLDER_MESSAGES before them are shortened, and the rest,
+ * except the prompt, are replaced by one note. The earlier calls' model steps and the tool steps
+ * keep them in full.
  */
 function bounded(messages: Message[]): Message[] {
   let budget = CONVERSATION_CHARS;
-  const kept = [...messages];
-  for (let index = kept.length - 1; index >= 0; index--) {
-    const size = JSON.stringify(kept[index]).length;
-    if (size <= budget) {
-      budget -= size;
-      continue;
-    }
-    budget = 0;
-    kept[index] = {
-      ...kept[index]!,
-      content: kept[index]!.content.map((part) => {
-        if (part.type === "text") return { ...part, text: shorten(part.text) };
-        if (part.type === "tool_result") {
-          return { ...part, output: shorten(typeof part.output === "string" ? part.output : JSON.stringify(part.output ?? null)) };
-        }
-        if (part.type === "tool_call") return { ...part, arguments: shorten(JSON.stringify(part.arguments ?? null)) };
-        return part;
-      }),
-    } as Message;
+  let whole = messages.length;
+  while (whole > 0) {
+    const size = JSON.stringify(messages[whole - 1]).length;
+    if (size > budget) break;
+    budget -= size;
+    whole--;
   }
-  return kept;
+  if (whole === 0) return messages;
+  const isNote = (message: Message) => message.role === "system" && message.content[0]?.type === "text" && message.content[0].text === OMITTED;
+  const older = messages.slice(1, whole).filter((message) => !isNote(message));
+  const omitted = older.length > OLDER_MESSAGES || messages.some(isNote);
+  return [
+    shortened(messages[0]!),
+    ...(omitted ? [{ role: "system", content: [{ type: "text", text: OMITTED }] } as Message] : []),
+    ...older.slice(-OLDER_MESSAGES).map(shortened),
+    ...messages.slice(whole),
+  ];
 }
 
 /** The model step of one model call; the turn's first carries the lessons added to its prompt. */
