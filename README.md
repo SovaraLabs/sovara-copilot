@@ -15,14 +15,12 @@ Sovara. The plugin works in Copilot CLI and in VS Code agent mode.
    with `sovara login --url <your Sovara URL>`.
 3. Install the plugin.
 
-   In Copilot CLI:
+   In Copilot CLI, add this repository as a marketplace and install the plugin:
 
-   ```text
-   /plugin install sovara@awesome-copilot
+   ```sh
+   copilot plugin marketplace add SovaraLabs/sovara-copilot
+   copilot plugin install sovara@sovara-copilot
    ```
-
-   Or add this repository as a marketplace: `copilot plugin marketplace add SovaraLabs/sovara-copilot`,
-   then `copilot plugin install sovara@sovara-copilot`.
 
    In VS Code, turn on agent plugins (`chat.plugins.enabled`) and hooks (`chat.useHooks`), then
    search for `@agentPlugins sovara` in the Extensions view and install it.

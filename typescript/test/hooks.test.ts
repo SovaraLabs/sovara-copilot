@@ -150,6 +150,16 @@ describe("Copilot hooks", () => {
     expect(messages.at(-1).content[0]).toMatchObject({ type: "tool_result", call_id: "call_1" });
     expect(messages.at(-3).content[0].output).toHaveLength(4_000);
     expect(load(sessionId)!.conversation!.filter((message: any) => message.role === "system")).toHaveLength(1);
+
+    // A note already in a conversation whose long prompt is all that is shortened stays single.
+    const again = server.steps().length;
+    const note = messages[1];
+    const longPrompt = [{ role: "user", content: [{ type: "text", text: "y".repeat(70_000) }] }, note, ...results(2, 400)];
+    writeFileSync(join(stateDir(), `${sessionId}.json`), JSON.stringify({ ...load(sessionId)!, offset: 0, conversation: longPrompt }));
+    await handle("postToolUse", { sessionId, cwd: "/work/my-repo", toolCallId: "call_1", toolName: "bash", toolArgs: {}, toolResult: { resultType: "success", textResultForLlm: "ok" } }, { fetch: server.fetch });
+    for (const step of server.steps().slice(again).filter((step) => step.call.kind === "llm")) {
+      expect(step.call.input.messages.filter((message: any) => message.role === "system")).toHaveLength(1);
+    }
   });
 
   it("keeps Copilot running, logs no content and keeps state private when Sovara is down", { timeout: 20_000 }, async () => {

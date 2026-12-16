@@ -436,7 +436,10 @@ function shortened(message: Message): Message {
  * except the prompt, are replaced by one note. The earlier calls' model steps and the tool steps
  * keep them in full.
  */
-function bounded(messages: Message[]): Message[] {
+function bounded(conversation: Message[]): Message[] {
+  const isNote = (message: Message) => message.role === "system" && message.content[0]?.type === "text" && message.content[0].text === OMITTED;
+  const noted = conversation.some(isNote);
+  const messages = noted ? conversation.filter((message) => !isNote(message)) : conversation;
   let budget = CONVERSATION_CHARS;
   let whole = messages.length;
   while (whole > 0) {
@@ -445,10 +448,9 @@ function bounded(messages: Message[]): Message[] {
     budget -= size;
     whole--;
   }
-  if (whole === 0) return messages;
-  const isNote = (message: Message) => message.role === "system" && message.content[0]?.type === "text" && message.content[0].text === OMITTED;
-  const older = messages.slice(1, whole).filter((message) => !isNote(message));
-  const omitted = older.length > OLDER_MESSAGES || messages.some(isNote);
+  if (whole === 0) return conversation;
+  const older = messages.slice(1, whole);
+  const omitted = older.length > OLDER_MESSAGES || noted;
   return [
     shortened(messages[0]!),
     ...(omitted ? [{ role: "system", content: [{ type: "text", text: OMITTED }] } as Message] : []),
