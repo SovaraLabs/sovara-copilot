@@ -13,8 +13,9 @@ stated it: don't weaken or reinterpret it.
 Quote every argument you pass to the CLI in single quotes (write a ' inside one as '\''), and pass
 the lesson's content through a quoted heredoc, so backticks and `$` in the rule stay literal.
 
-1. List what every lesson is about with the Sovara `lessons_shell` tool, passing the
-   project's name as `project`: `find . -maxdepth 1 -name '*.md' -exec awk 'FNR==1{n=0} /^---$/{n++} n<2' {} +`. If a lesson seems to
+1. List what every lesson is about with the Sovara `lessons_shell` tool. Its
+   arguments are `{"project": "<project name>", "body": {"command": "<shell command>"}}`.
+   Command: `find . -maxdepth 1 -name '*.md' -exec awk 'FNR==1{n=0} /^---$/{n++} n<2' {} +`. If a lesson seems to
    cover the rule already, read it in full. If it does, update that lesson with
    `sovara lessons update` (content through `--content-file -` as below) instead of creating a
    duplicate. If the tool isn't available, skip this check and say so.

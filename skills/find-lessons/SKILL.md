@@ -6,8 +6,9 @@ description: Find your team's Sovara lessons (business rules, conventions and ex
 Question: $ARGUMENTS
 
 Run `sovara-copilot status` to see this session's Sovara project. Find that project's lessons with
-the Sovara `lessons_shell` tool. Pass the project's name as `project`. It has the lessons as
-Markdown files:
+the Sovara `lessons_shell` tool, which has them as Markdown files. Its arguments are
+`{"project": "<project name>", "body": {"command": "<shell command>"}}`.
+
 
 1. List what every lesson is about: `find . -maxdepth 1 -name '*.md' -exec awk 'FNR==1{n=0} /^---$/{n++} n<2' {} +`.
 2. Pick the lessons whose situation fits the question, even if they use other words, and read them
