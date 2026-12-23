@@ -13,7 +13,7 @@ stated it: don't weaken or reinterpret it.
 Quote every argument you pass to the CLI in single quotes (write a ' inside one as '\''), and pass
 the lesson's content through a quoted heredoc, so backticks and `$` in the rule stay literal. In the
 commands below, replace both `LESSON_xxxxxxxx` with `LESSON_` and eight random letters, so no line of
-the lesson can end the heredoc early.
+the lesson can end the heredoc early. Write the lesson and that closing line without indentation.
 
 1. List what every lesson is about with the Sovara `lessons_shell` tool. Its
    arguments are `{"project": "<project name>", "body": {"command": "<shell command>"}}`.
