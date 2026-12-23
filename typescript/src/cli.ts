@@ -3,7 +3,7 @@
  * Command line for the Copilot plugin.
  *
  * `sovara-copilot hook <event>` reads one Copilot hook event from stdin. The other commands are
- * for people and the agent: `status`, `projects`, `use-project` and `find-lessons`.
+ * for people and the agent: `status`, `projects` and `use-project`.
  */
 const USAGE = `usage: sovara-copilot <command>
 
@@ -11,7 +11,6 @@ const USAGE = `usage: sovara-copilot <command>
   projects                                  the current project and the ones you can use
   use-project NAME [--save local|team|user] [--create]
                                             record this session to NAME; --save keeps it
-  find-lessons QUESTION                     the team's lessons for a question
   hook EVENT                                run by the plugin's hooks`;
 
 async function readEvent(): Promise<Record<string, unknown>> {
@@ -38,12 +37,10 @@ async function hook(name: string): Promise<number> {
 /** Run a command that talks to the person; print its result, or its error and exit 1. */
 async function run(command: string, args: string[]): Promise<number> {
   const { projects, status, useProject, UsageError } = await import("./commands.js");
-  const { findLessons } = await import("./hooks.js");
   try {
     if (command === "status") process.stdout.write(`${status()}\n`);
     else if (command === "projects") process.stdout.write(`${projects()}\n`);
-    else if (command === "use-project") process.stdout.write(`${await useProject(args)}\n`);
-    else process.stdout.write(`${await findLessons(args.join(" ").trim())}\n`);
+    else process.stdout.write(`${await useProject(args)}\n`);
     return 0;
   } catch (error) {
     if (error instanceof UsageError) console.error(error.message);
@@ -56,7 +53,7 @@ async function main(): Promise<number> {
   const args = process.argv.slice(2);
   const [command = "", ...rest] = args;
   if (command === "hook" && rest.length === 1) return hook(rest[0]!);
-  if (["status", "projects", "use-project"].includes(command) || (command === "find-lessons" && rest.join(" ").trim())) {
+  if (["status", "projects", "use-project"].includes(command)) {
     return run(command, rest);
   }
   console.error(USAGE);

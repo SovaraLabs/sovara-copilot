@@ -34,7 +34,6 @@ import { cwdOf, projectChoice } from "./project.js";
 import {
   load,
   loadAgent,
-  NO_SESSION,
   prune,
   remove,
   save,
@@ -70,11 +69,9 @@ const TRANSCRIPT_WAIT_MS = 3_000;
  */
 const sessionContext = (project: string) =>
   `Sovara project: ${project}. Sovara adds the lessons that apply to each prompt to the context `
-  + "automatically. To look up lessons for a different question during the task, run "
-  + '`sovara-copilot find-lessons "<question>"` once instead of searching with the sovara CLI.';
+  + "automatically. If the task raises a different question, search and read lessons with the Sovara "
+  + "connector's `lessons_shell` tool, if it is available. It takes `project` and, inside `body`, `command`.";
 export const SWITCHED = "a switch in this session";
-export const NO_SESSION_ID = "Copilot did not pass the session ID (COPILOT_AGENT_SESSION_ID); update Copilot.";
-export const NO_LESSONS = "No Sovara lessons apply to this question.";
 /** This plugin's informational skills; /sovara:propose-lesson and /sovara:fix-issue are real tasks. */
 const INFO_COMMANDS = new Set(["status", "projects", "use-project", "find-lessons"].map((name) => `/sovara:${name}`));
 
@@ -660,19 +657,4 @@ export async function handle(name: string, event: HookEvent, options: Options = 
     console.error(`[sovara] Copilot hook failed event=${name} error_type=${type}`);
     return null;
   }
-}
-
-/**
- * Resolve to the lessons for a question, retrieved in the calling session's recording, or reject
- * with LessonsTimeout. Copilot passes the session ID to the commands the agent runs in
- * COPILOT_AGENT_SESSION_ID.
- */
-export async function findLessons(question: string, options: Options = {}): Promise<string> {
-  const deadline = Date.now() + LESSONS_TIMEOUT_MS;
-  const sessionId = process.env.COPILOT_AGENT_SESSION_ID?.trim();
-  if (!sessionId) return NO_SESSION_ID;
-  const state = load(sessionId);
-  if (!state) return NO_SESSION;
-  const found = await retrieve(state.turn ?? state.session, question, options, deadline);
-  return found ? found.text : NO_LESSONS;
 }

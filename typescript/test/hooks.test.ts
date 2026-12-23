@@ -2,7 +2,7 @@ import { mkdtempSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { findLessons, handle, NO_LESSONS } from "../src/hooks.js";
+import { handle } from "../src/hooks.js";
 import { load, stateDir } from "../src/state.js";
 import { fakeServer, replay } from "./support.js";
 
@@ -28,7 +28,7 @@ describe("Copilot hooks", () => {
     const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const { outputs, sessionId } = await replay("tool", dir, server.fetch);
 
-    expect(JSON.parse(outputs.sessionStart!).additionalContext).toContain("Sovara project: my-repo.");
+    expect(JSON.parse(outputs.sessionStart!).additionalContext).toMatch(/Sovara project: my-repo\..*`lessons_shell`/);
     expect(JSON.parse(outputs.userPromptSubmitted!)).toEqual({ additionalContext: "Run the tests first." });
     const steps = server.steps();
     expect(steps.map(summary)).toEqual([
@@ -185,15 +185,5 @@ describe("Copilot hooks", () => {
 
     expect(server.paths().filter((path) => path === "/exec/traces")).toHaveLength(2);
     expect(load("s1")!.turn).toBeTruthy();
-  });
-
-  it("finds lessons for a question in the agent's session", async () => {
-    const server = fakeServer("Use the staging database.");
-    await handle("sessionStart", { sessionId: "s1", cwd: "/work/my-repo", source: "new" }, { fetch: server.fetch });
-    vi.stubEnv("COPILOT_AGENT_SESSION_ID", "s1");
-
-    expect(await findLessons("Which database?", { fetch: server.fetch })).toBe("Use the staging database.");
-    server.state.lessons = null;
-    expect(await findLessons("Which database?", { fetch: server.fetch })).toBe(NO_LESSONS);
   });
 });

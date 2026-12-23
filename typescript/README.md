@@ -8,7 +8,7 @@ to each prompt. It runs from the `sovara` Copilot plugin's hooks; see the
 npm install -g @sovara/copilot
 ```
 
-Commands: `sovara-copilot status`, `projects`, `use-project NAME [--save local|team|user]`
-and `find-lessons QUESTION`.
+Commands: `sovara-copilot status`, `projects` and
+`use-project NAME [--save local|team|user]`.
 
 MIT licensed.

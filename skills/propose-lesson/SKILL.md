@@ -11,15 +11,21 @@ the correction or rule the user gave most recently in this conversation. Keep th
 stated it: don't weaken or reinterpret it.
 
 Quote every argument you pass to the CLI in single quotes (write a ' inside one as '\''), and pass
-the lesson's content through a quoted heredoc, so backticks and `$` in the rule stay literal.
+the lesson's content through a quoted heredoc, so backticks and `$` in the rule stay literal. In the
+commands below, replace both `LESSON_xxxxxxxx` with `LESSON_` and eight random letters, so no line of
+the lesson can end the heredoc early. Write the lesson and that closing line without indentation.
 
-1. Check for a lesson that already covers it:
-   `sovara lessons retrieve --project-id '<project>' '<the rule>'`. If one does, update that lesson
-   with `sovara lessons update` (content through `--content-file -` as below) instead of creating
-   a duplicate.
-2. Choose its folder: list them with `sovara lessons ls -R --project-id '<project>'` and pick the
-   one whose lessons are closest in subject. Use the root only if the project has no folders; if
-   none fits, use a new folder with a short, clear name.
+1. List what every lesson is about with the Sovara `lessons_shell` tool. Its
+   arguments are `{"project": "<project name>", "body": {"command": "<shell command>"}}`.
+   Command: `find . -maxdepth 1 -name '*.md' -exec awk 'FNR==1{n=0; print FILENAME} /^---$/{n++} n<2' {} +`.
+   If a lesson seems to cover the rule already, read it in full, such as `cat 1a2b3c4d*.md`. If it
+   does, update that lesson in step 4 instead of creating a duplicate. If the list was cut off,
+   search for the rule's subject with `grep -il` and several terms, and list the folders with
+   `grep -h '^folder:' *.md | sort -u`. If the tool isn't available or fails, skip this check and
+   say so.
+2. Choose its folder from the same list: pick the one whose lessons are closest in subject. Use the
+   root only if the project has no folders; if none fits, use a new folder with a short, clear name.
+   Without the list, leave out `-p` unless the user named a folder.
 3. Look for existing code in this repository that breaks the rule (search it). Don't change that code.
    If you find some, add one sentence to the lesson so it is clear for existing code, such as
    "Existing inline styles in index.html predate this rule; move them into styles.css when you
@@ -27,9 +33,16 @@ the lesson's content through a quoted heredoc, so backticks and `$` in the rule 
 4. Create it, with the rule (specific and self-contained) as the content:
    ```
    sovara lessons create --project-id '<project>' -p '<folder>' -n '<short title>' \
-     --when-to-use '<the situations it applies to>' --trace-id '<trace id>' --content-file - <<'LESSON'
+     --when-to-use '<the situations it applies to>' --trace-id '<trace id>' --content-file - <<'LESSON_xxxxxxxx'
    <the rule>
-   LESSON
+   LESSON_xxxxxxxx
+   ```
+   Or update the lesson you found; options you leave out keep their values:
+   ```
+   sovara lessons update '<lesson id>' --project-id '<project>' --trace-id '<trace id>' \
+     --content-file - <<'LESSON_xxxxxxxx'
+   <the whole updated lesson, without the front matter>
+   LESSON_xxxxxxxx
    ```
    The trace ID is the part after `/trace/` in this session's trace link from the status; it shows reviewers
    where the rule came from. Write the lesson so someone without this conversation can apply it.

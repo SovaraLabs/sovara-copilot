@@ -75,8 +75,8 @@ subagents.
 | `/sovara:issues` | Lists the project's open Sovara issues |
 | `/sovara:fix-issue <number>` | Fixes one of those issues in this repository and comments on it |
 
-Copilot can also look up lessons on its own when a task turns to a new question, with
-`sovara-copilot find-lessons "<question>"`.
+Copilot can also look up lessons on its own when a task turns to a new question, through the
+plugin's Sovara connector.
 
 Recorded sessions show each prompt, model call, tool call and subagent with the model, token
 usage and the lessons added to the prompt, so your team can review how they were used.
