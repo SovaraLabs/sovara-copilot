@@ -15,10 +15,9 @@ the lesson's content through a quoted heredoc, so backticks and `$` in the rule 
 
 1. List what every lesson is about with the Sovara `lessons_shell` tool. Its
    arguments are `{"project": "<project name>", "body": {"command": "<shell command>"}}`.
-   Command: `find . -maxdepth 1 -name '*.md' -exec awk 'FNR==1{n=0} /^---$/{n++} n<2' {} +`.
-   If a lesson seems to cover the rule already, read it in full. If it does, update that lesson with
-   `sovara lessons update` (content through `--content-file -` as below) instead of creating a
-   duplicate. If the tool isn't available, skip this check and say so.
+   Command: `find . -maxdepth 1 -name '*.md' -exec awk 'FNR==1{n=0; print FILENAME} /^---$/{n++} n<2' {} +`.
+   If a lesson seems to cover the rule already, read it in full, such as `cat 1a2b3c4d*.md`. If it
+   does, update that lesson in step 4 instead of creating a duplicate. If the tool isn't available, skip this check and say so.
 2. Choose its folder from the same list: pick the one whose lessons are closest in subject. Use the
    root only if the project has no folders; if none fits, use a new folder with a short, clear name.
 3. Look for existing code in this repository that breaks the rule (search it). Don't change that code.
@@ -30,6 +29,13 @@ the lesson's content through a quoted heredoc, so backticks and `$` in the rule 
    sovara lessons create --project-id '<project>' -p '<folder>' -n '<short title>' \
      --when-to-use '<the situations it applies to>' --trace-id '<trace id>' --content-file - <<'LESSON'
    <the rule>
+   LESSON
+   ```
+   Or update the lesson you found; options you leave out keep their values:
+   ```
+   sovara lessons update '<lesson id>' --project-id '<project>' --trace-id '<trace id>' \
+     --content-file - <<'LESSON'
+   <the whole updated lesson>
    LESSON
    ```
    The trace ID is the part after `/trace/` in this session's trace link from the status; it shows reviewers

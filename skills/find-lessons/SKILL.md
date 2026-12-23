@@ -9,10 +9,11 @@ Run `sovara-copilot status` to see this session's Sovara project. Find that proj
 the Sovara `lessons_shell` tool, which has them as Markdown files. Its arguments are
 `{"project": "<project name>", "body": {"command": "<shell command>"}}`.
 
-1. List what every lesson is about: `find . -maxdepth 1 -name '*.md' -exec awk 'FNR==1{n=0} /^---$/{n++} n<2' {} +`.
+1. List what every lesson is about: `find . -maxdepth 1 -name '*.md' -exec awk 'FNR==1{n=0; print FILENAME} /^---$/{n++} n<2' {} +`.
+   No output means the project has no lessons.
 2. Pick the lessons whose situation fits the question, even if they use other words, and read them
-   in full with one `cat` command. If the list was cut off, search it with `grep -il` and several
-   terms the lessons might use.
+   in full with one `cat` command. Shorten the file names, such as `cat 1a2b3c4d*.md 5e6f7a8b*.md`.
+   If the list was cut off, search it with `grep -il` and several terms the lessons might use.
 
 Each call counts as a lesson retrieval, so combine commands. If the tool isn't available or fails,
 say so.
