@@ -9,7 +9,6 @@ Run `sovara-copilot status` to see this session's Sovara project. Find that proj
 the Sovara `lessons_shell` tool, which has them as Markdown files. Its arguments are
 `{"project": "<project name>", "body": {"command": "<shell command>"}}`.
 
-
 1. List what every lesson is about: `find . -maxdepth 1 -name '*.md' -exec awk 'FNR==1{n=0} /^---$/{n++} n<2' {} +`.
 2. Pick the lessons whose situation fits the question, even if they use other words, and read them
    in full with one `cat` command. If the list was cut off, search it with `grep -il` and several
