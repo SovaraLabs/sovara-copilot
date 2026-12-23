@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
 - Look up lessons with the Sovara connector's `lessons_shell` tool, and remove the
   `sovara-copilot find-lessons` command. The `find-lessons` skill stays. Update the plugin and the
