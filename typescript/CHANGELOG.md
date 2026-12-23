@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `propose-lesson` checks existing lessons with `sovara lessons shell`.
+
 ## 0.1.0
 
 - Record Copilot CLI and VS Code agent mode sessions in Sovara: prompts, model calls with token
