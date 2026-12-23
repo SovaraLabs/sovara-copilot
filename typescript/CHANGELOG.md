@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- `propose-lesson` checks existing lessons with `sovara lessons shell`.
+- Look up lessons with the Sovara connector's `lessons_shell` tool, and remove the `find-lessons`
+  command.
 
 ## 0.1.0
 

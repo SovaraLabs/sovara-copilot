@@ -13,16 +13,12 @@ stated it: don't weaken or reinterpret it.
 Quote every argument you pass to the CLI in single quotes (write a ' inside one as '\''), and pass
 the lesson's content through a quoted heredoc, so backticks and `$` in the rule stay literal.
 
-1. Check for a lesson that already covers it. List the ID, folder, title and use of every lesson:
-   ```
-   sovara lessons shell --project-id '<project>' "awk 'FNR==1{n=0} /^---\$/{n++} n<2' *.md"
-   ```
-   If the output is cut off, search instead, for example with `"grep -il refund *.md"`. Read the
-   lessons that may cover the rule in full with `"cat <lesson-id>.md"`. If one does, update that
-   lesson with `sovara lessons update` (content through `--content-file -` as below) instead of
-   creating a duplicate.
-2. Choose its folder: pick the one whose lessons are closest in subject; `sovara lessons ls -R
-   --project-id '<project>'` also shows empty folders. Use the root only if the project has no folders; if
+1. List what every lesson is about with the Sovara `lessons_shell` tool, which has that project's
+   lessons as Markdown files: `awk 'FNR==1{n=0} /^---$/{n++} n<2' *.md`. If a lesson seems to
+   cover the rule already, read it in full. If it does, update that lesson with
+   `sovara lessons update` (content through `--content-file -` as below) instead of creating a
+   duplicate. If the tool isn't available, skip this check and say so.
+2. Choose its folder from the same list: pick the one whose lessons are closest in subject. Use the root only if the project has no folders; if
    none fits, use a new folder with a short, clear name.
 3. Look for existing code in this repository that breaks the rule (search it). Don't change that code.
    If you find some, add one sentence to the lesson so it is clear for existing code, such as
